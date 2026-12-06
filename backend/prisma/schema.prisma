@@ -23,7 +23,7 @@ model User {
 
 model Unit {
   id         Int    @id @default(autoincrement())
-  bookNumber Int
+  bookNumber Int    @default(1)
   unitNumber Int
   title      String
   words      Word[]

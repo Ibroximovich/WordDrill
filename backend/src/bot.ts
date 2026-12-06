@@ -26,10 +26,9 @@ export function startBot() {
       create: { telegramId, firstName, username },
     });
 
-    const keyboard = new InlineKeyboard().webApp(
-      '📚 WordDrill\'ni ochish',
-      webAppUrl
-    );
+    const keyboard = new InlineKeyboard()
+      .webApp('📘 Essential 1', `${webAppUrl}?book=1`)
+      .webApp('📗 Essential 2', `${webAppUrl}?book=2`);
 
     await ctx.reply(
       `Salom, ${firstName}! 👋\n\n` +

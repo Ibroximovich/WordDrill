@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { useTelegramApp } from '../hooks/useTelegramApp';
 import { api } from '../lib/api';
@@ -12,12 +12,32 @@ interface CreatedDuelInfo {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, stats, units, loadStats } = useStore();
   const { haptic, shareUrl, getInitData } = useTelegramApp();
   const [refreshing, setRefreshing] = useState(false);
   const [expandedUnitId, setExpandedUnitId] = useState<number | null>(null);
   const [createdDuel, setCreatedDuel] = useState<CreatedDuelInfo | null>(null);
   const [isCreatingDuel, setIsCreatingDuel] = useState(false);
+
+  const initialBook = searchParams.get('book') === '2' ? 2 : 1;
+  const [selectedBook, setSelectedBook] = useState<1 | 2>(initialBook);
+
+  useEffect(() => {
+    const paramBook = searchParams.get('book');
+    if (paramBook === '1' || paramBook === '2') {
+      setSelectedBook(parseInt(paramBook, 10) as 1 | 2);
+    }
+  }, [searchParams]);
+
+  const handleSelectBook = (book: 1 | 2) => {
+    haptic.impact('light');
+    setSelectedBook(book);
+    setExpandedUnitId(null);
+    setSearchParams({ book: String(book) }, { replace: true });
+  };
+
+  const filteredUnits = units.filter((u) => u.bookNumber === selectedBook);
 
   useEffect(() => {
     loadStats();
@@ -113,12 +133,12 @@ export default function Dashboard() {
         {/* Duel Banner Button */}
         <button
           onClick={() => {
-            if (units.length > 0) {
-              const targetUnit = units[0];
+            if (filteredUnits.length > 0) {
+              const targetUnit = filteredUnits[0];
               handleCreateDuel(targetUnit.id, targetUnit.unitNumber);
             }
           }}
-          disabled={isCreatingDuel || units.length === 0}
+          disabled={isCreatingDuel || filteredUnits.length === 0}
           className="w-full mt-3 py-3.5 px-4 rounded-2xl font-bold text-sm flex items-center justify-between text-white shadow-md active:scale-98 transition-all"
           style={{
             background: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
@@ -154,13 +174,51 @@ export default function Dashboard() {
           </button>
         )}
 
+        {/* Book Selector */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleSelectBook(1)}
+            className="py-3 px-3 rounded-2xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm"
+            style={{
+              backgroundColor:
+                selectedBook === 1
+                  ? 'var(--tg-theme-button-color)'
+                  : 'var(--tg-theme-secondary-bg-color)',
+              color:
+                selectedBook === 1
+                  ? 'var(--tg-theme-button-text-color)'
+                  : 'var(--tg-theme-text-color)',
+            }}
+          >
+            <span>{"📘 Essential 1"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectBook(2)}
+            className="py-3 px-3 rounded-2xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm"
+            style={{
+              backgroundColor:
+                selectedBook === 2
+                  ? 'var(--tg-theme-button-color)'
+                  : 'var(--tg-theme-secondary-bg-color)',
+              color:
+                selectedBook === 2
+                  ? 'var(--tg-theme-button-text-color)'
+                  : 'var(--tg-theme-text-color)',
+            }}
+          >
+            <span>{"📗 Essential 2"}</span>
+          </button>
+        </div>
+
         {/* Units List */}
         <div>
           <h2 className="text-lg font-bold mb-3" style={{ color: 'var(--tg-theme-text-color)' }}>
-            📖 Darslar
+            {selectedBook === 1 ? "📘 Essential 1 — Darslar" : "📗 Essential 2 — Darslar"}
           </h2>
           <div className="space-y-3">
-            {units.map((unit) => {
+            {filteredUnits.map((unit) => {
               const isExpanded = expandedUnitId === unit.id;
               return (
                 <div

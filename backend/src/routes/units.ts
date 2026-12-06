@@ -3,10 +3,14 @@ import { prisma } from '../lib/prisma';
 
 const router = Router();
 
-// GET /api/units - Get all units with word counts
+// GET /api/units - Get all units (optionally filtered by bookNumber) with word counts
 router.get('/', async (req: Request, res: Response) => {
   try {
+    const bookParam = req.query.bookNumber ?? req.query.book;
+    const bookNumber = bookParam ? parseInt(bookParam as string, 10) : undefined;
+
     const units = await prisma.unit.findMany({
+      where: bookNumber && !isNaN(bookNumber) ? { bookNumber } : undefined,
       orderBy: [{ bookNumber: 'asc' }, { unitNumber: 'asc' }],
       include: {
         _count: { select: { words: true } },
